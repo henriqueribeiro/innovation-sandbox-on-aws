@@ -28,6 +28,8 @@ import { IdcPrincipalIdSchema } from "@amzn/innovation-sandbox-shared/types/prin
 import {
   COGNITO_IDC_USER_ID_CLAIM,
   COGNITO_ISB_ROLES_CLAIM,
+  getHighestRole,
+  type IsbRole,
   parseRolesClaim,
   resolveEmailFromClaims,
 } from "@amzn/innovation-sandbox-shared/utils/auth-utils.js";
@@ -87,15 +89,12 @@ function getVerifier(env: ConnectLambdaEnvironment) {
   return _verifier;
 }
 
-/** Extracts the first ISB role from the `custom:isb_roles` JWT claim. Admin > Manager > User. */
-function extractRole(rolesClaim: unknown): "Admin" | "Manager" | "User" | null {
+/** Extracts the highest ISB role from the `custom:isb_roles` JWT claim. */
+function extractRole(rolesClaim: unknown): IsbRole | null {
   const roles = parseRolesClaim(
     typeof rolesClaim === "string" ? rolesClaim : undefined,
   );
-  for (const candidate of ["Admin", "Manager", "User"] as const) {
-    if (roles.includes(candidate)) return candidate;
-  }
-  return null;
+  return getHighestRole(roles) ?? null;
 }
 
 /** Returns a positive integer ≤ AGENT_PROTOCOL_VERSION, or 1 as default. */
@@ -114,7 +113,7 @@ function parseProtocolVersion(raw: string | undefined): number {
 
 interface ConnectIdentity {
   email: string;
-  role: "Admin" | "Manager" | "User";
+  role: IsbRole;
   actorId: string;
   userId: string;
 }
