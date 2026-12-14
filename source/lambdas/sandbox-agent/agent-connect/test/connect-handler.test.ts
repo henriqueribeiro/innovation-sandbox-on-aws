@@ -160,6 +160,23 @@ describe("$connect handler", () => {
     expect(mockSave.mock.calls[0]?.[0]).toMatchObject({ role: "Admin" });
   });
 
+  it.each([
+    [["User", "Manager"], "Manager"],
+    [["User", "Admin", "Manager"], "Admin"],
+  ])("stores the highest role for roles %j", async (roles, expected) => {
+    const token = makeValidToken({
+      "custom:isb_roles": JSON.stringify(roles),
+    });
+    const event = buildConnectEvent({
+      queryParams: { "x-isb-identity": token },
+    });
+
+    const result = await handler(event, mockContext(testEnv), vi.fn());
+
+    expect(result).toMatchObject({ statusCode: 200 });
+    expect(mockSave.mock.calls[0]?.[0]).toMatchObject({ role: expected });
+  });
+
   it("returns 401 when x-isb-identity is missing", async () => {
     const event = buildConnectEvent({ queryParams: {} });
     const result = await handler(event, mockContext(testEnv), vi.fn());
