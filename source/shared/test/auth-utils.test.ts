@@ -5,7 +5,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildM2mSyntheticEmail,
+  getHighestRole,
+  getRolesAtOrBelow,
+  hasRoleAtOrAbove,
   isAdminOrManager,
+  ISB_ROLE_PRECEDENCE,
+  IsbRoleSchema,
   isSyntheticM2mEmail,
   parseRolesClaim,
   resolveEmailFromClaims,
@@ -164,5 +169,53 @@ describe("isAdminOrManager", () => {
         roles: [...roles],
       }),
     ).toBe(expected);
+  });
+});
+
+describe("ISB_ROLE_PRECEDENCE", () => {
+  it("lists every role in IsbRoleSchema exactly once", () => {
+    expect([...ISB_ROLE_PRECEDENCE].sort()).toEqual(
+      [...IsbRoleSchema.options].sort(),
+    );
+  });
+});
+
+describe("getHighestRole", () => {
+  it.each([
+    [["Admin"], "Admin"],
+    [["User", "Admin"], "Admin"],
+    [["User", "Manager"], "Manager"],
+    [["Manager", "User", "Admin"], "Admin"],
+    [["User"], "User"],
+  ] as const)("roles %j -> %s", (roles, expected) => {
+    expect(getHighestRole(roles)).toBe(expected);
+  });
+
+  it("returns undefined for no roles", () => {
+    expect(getHighestRole([])).toBeUndefined();
+  });
+});
+
+describe("getRolesAtOrBelow", () => {
+  it.each([
+    ["Admin", ["Admin", "Manager", "User"]],
+    ["Manager", ["Manager", "User"]],
+    ["User", ["User"]],
+  ] as const)("%s -> %j", (role, expected) => {
+    expect(getRolesAtOrBelow(role)).toEqual(expected);
+  });
+});
+
+describe("hasRoleAtOrAbove", () => {
+  it.each([
+    [["Admin"], "Manager", true],
+    [["Manager"], "Manager", true],
+    [["User", "Admin"], "Admin", true],
+    [["User"], "Manager", false],
+    [["Manager"], "Admin", false],
+    [["User"], "User", true],
+    [[], "User", false],
+  ] as const)("roles %j, minimum %s -> %s", (roles, minimum, expected) => {
+    expect(hasRoleAtOrAbove(roles, minimum)).toBe(expected);
   });
 });
